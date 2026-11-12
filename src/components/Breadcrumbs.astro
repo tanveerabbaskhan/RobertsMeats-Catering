@@ -1,0 +1,7 @@
+---
+const { path, label } = Astro.props as { path: string; label: string };
+const segments = path.split('/').filter(Boolean);
+let current = '';
+const items = segments.map((segment: string, index: number) => { current += `/${segment}/`; return { href: current, label: index === segments.length - 1 ? label : segment.replaceAll('-',' ').replace(/\b\w/g, (m) => m.toUpperCase()) }; });
+---
+<nav class="breadcrumbs container" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li>{items.map((item: { href: string; label: string }, i: number) => <li>{i === items.length - 1 ? <span aria-current="page">{item.label}</span> : <a href={item.href}>{item.label}</a>}</li>)}</ol></nav>

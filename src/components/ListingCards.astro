@@ -1,0 +1,22 @@
+---
+import { listings, site } from '../data/site';
+---
+<div class="listing-grid">
+  <a class="listing primary" href={site.directionsUrl} target="_blank" rel="noopener noreferrer"><span>Directions</span><strong>{site.address}</strong><small>Open route planner ↗</small></a>
+  {listings.map((listing) => <a class="listing" href={listing.url} target="_blank" rel="noopener noreferrer"><span>Find Roberts online</span><strong>{listing.name}</strong><small>{listing.note} ↗</small></a>)}
+</div>
+<p class="listing-note">For catering availability, pickup details and the fastest response, call or text Roberts directly.</p>
+<style>
+  .listing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .listing { min-height: 170px; display: flex; flex-direction: column; padding: 1.25rem; border: 1px solid var(--line); border-radius: 18px; background: white; color: inherit; text-decoration: none; }
+  .listing:hover { border-color: var(--red); transform: translateY(-2px); }
+  .listing.primary { background: var(--navy); color: white; }
+  .listing span { color: var(--red); font-size: .66rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+  .listing.primary span { color: var(--gold); }
+  .listing strong { margin: auto 0 .6rem; font: 700 1.28rem/1.15 Georgia,serif; }
+  .listing small { color: var(--muted); }
+  .listing.primary small { color: #d9d0c4; }
+  .listing-note { margin-top: 1rem; color: var(--muted); font-size: .84rem; }
+  @media (max-width: 800px) { .listing-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .listing-grid { grid-template-columns: 1fr; } }
+</style>

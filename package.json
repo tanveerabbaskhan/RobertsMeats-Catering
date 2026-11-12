@@ -1,0 +1,25 @@
+{
+  "name": "roberts-meats-catering",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "gen:favicon": "node scripts/gen-favicon.mjs",
+    "validate": "node scripts/validate-content.mjs",
+    "validate:cannibalization": "node scripts/validate-cannibalization.mjs",
+    "validate:seo": "node scripts/validate-seo.mjs"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "latest",
+    "@astrojs/sitemap": "latest",
+    "astro": "latest"
+  },
+  "devDependencies": {
+    "@astrojs/check": "latest",
+    "typescript": "latest"
+  }
+}

@@ -1,0 +1,59 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+import { site } from '../data/site';
+import socialHero from '../assets/generated/tampa-catering-spread.png';
+const { title, description, path = '/', noindex = false, schema = [] } = Astro.props;
+const canonical = new URL(path, site.domain).toString();
+const socialImage = new URL(socialHero.src, site.domain).toString();
+const schemas = [{
+  '@context': 'https://schema.org', '@type': 'Caterer', '@id': `${site.domain}/#organization`, name: site.name, alternateName: 'Roberts Meats and Catering', url: site.domain, telephone: site.phoneHref, foundingDate: '1974',
+  description: 'Roberts Meats & Catering is a Tampa caterer with South Tampa roots dating to 1974, creating custom menus for corporate events, weddings, BBQs, holidays and private celebrations.',
+  logo: new URL('/assets/brand/roberts-logo.jpg', site.domain).toString(), image: socialImage,
+  priceRange: '$$',
+  foundingLocation: { '@type': 'Place', name: 'South Tampa, Florida' },
+  address: { '@type': 'PostalAddress', streetAddress: '3435 S West Shore Blvd', addressLocality: 'Tampa', addressRegion: 'FL', postalCode: '33629', addressCountry: 'US' },
+  areaServed: { '@type': 'City', name: 'Tampa', sameAs: 'https://en.wikipedia.org/wiki/Tampa,_Florida' },
+  servesCuisine: ['American', 'Barbecue', 'Catering', 'Sandwiches', 'Seafood'],
+  knowsAbout: ['Tampa catering', 'Corporate catering', 'Wedding catering', 'BBQ catering', 'Private event catering', 'Smoked meats', 'Smoked beef tenderloin', 'Smoked salmon', 'Party platters'],
+  hasMenu: new URL('/catering/menu/', site.domain).toString(),
+  hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Tampa Catering Services', itemListElement: ['Full-Service Catering','Corporate Catering','Wedding Catering','BBQ Catering','Private Event Catering','On-Site Chef Catering','Holiday Catering'].map((name) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name, areaServed: 'Tampa, Florida' } })) },
+  contactPoint: { '@type': 'ContactPoint', telephone: site.phoneHref, contactType: 'customer service', areaServed: 'US-FL', availableLanguage: 'English' },
+  sameAs: [site.facebookUrl, 'https://www.yelp.com/biz/roberts-meats-and-catering-tampa', 'https://www.restaurantji.com/fl/tampa/roberts-southside/']
+}, {
+  '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${site.domain}/#website`, url: site.domain, name: site.name, inLanguage: 'en-US', publisher: { '@id': `${site.domain}/#organization` }
+}, ...schema];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#981e2a" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <meta name="geo.region" content="US-FL" />
+    <meta name="geo.placename" content="Tampa, Florida" />
+    <meta name="geo.position" content="27.9050;-82.5000" />
+    <meta name="ICBM" content="27.9050, -82.5000" />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+    <meta property="og:type" content="website" /><meta property="og:locale" content="en_US" /><meta property="og:site_name" content={site.name} /><meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} /><meta property="og:image" content={socialImage} /><meta property="og:image:width" content="1536" /><meta property="og:image:height" content="1024" /><meta property="og:image:alt" content="Tampa catering spread with smoked tenderloin, salmon, sliders and Southern sides" />
+    <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content={title} /><meta name="twitter:description" content={description} /><meta name="twitter:image" content={socialImage} />
+    <script type="application/ld+json" set:html={JSON.stringify(schemas)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <Header />
+    <main id="main-content"><slot /></main>
+    <Footer />
+    <nav class="mobile-conversion" aria-label="Quick contact"><a href={`tel:${site.phoneHref}`}>Call Roberts</a><a href="/request-a-quote/">Request a Quote</a></nav>
+  </body>
+</html>
+<style>
+  .mobile-conversion{display:none}
+  @media(max-width:700px){body{padding-bottom:72px}.mobile-conversion{position:fixed;z-index:60;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1.25fr;gap:1px;padding:8px 10px 10px;background:rgb(23 21 18 / 96%);box-shadow:0 -4px 24px rgb(0 0 0 / 22%);backdrop-filter:blur(12px)}.mobile-conversion a{display:grid;min-height:48px;place-items:center;border-radius:10px;background:var(--paper);font-size:.82rem;font-weight:900;text-decoration:none;color:var(--ink)}.mobile-conversion a:last-child{background:var(--red);color:white}}
+</style>

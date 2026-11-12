@@ -1,0 +1,68 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import QuoteForm from '../components/QuoteForm.astro';
+import ReviewCard from '../components/ReviewCard.astro';
+import MediaGallery from '../components/MediaGallery.astro';
+import ListingCards from '../components/ListingCards.astro';
+import ContactForm from '../components/ContactForm.astro';
+import { publicPages, findPage } from '../data/pages';
+import { menu } from '../data/menu';
+import { reviews, reviewsFor } from '../data/reviews';
+import { images } from '../data/images';
+import { restaurantMenu } from '../data/restaurantMenu';
+import { faqsFor } from '../data/faqs';
+import { serviceContent } from '../data/serviceContent';
+import { site } from '../data/site';
+export function getStaticPaths() {
+  return publicPages.filter((page) => page.path !== '/' && page.path !== '/thank-you/').map((page) => ({ params: { slug: page.path.replace(/^\//,'').replace(/\/$/,'') }, props: { page } }));
+}
+export const prerender = true;
+const { page } = Astro.props;
+const isMenu = ['/catering/menu/','/catering/platters/','/specialty-meats/'].includes(page.path);
+const isOrderingMenu = page.path === '/catering/menu/';
+const isReviews = ['/reviews/','/testimonials/'].includes(page.path);
+const isGallery = page.path === '/gallery/';
+const isContact = page.path === '/contact/';
+const isFaq = page.path === '/faq/';
+const isQuote = page.path === '/request-a-quote/';
+const isCateringHub = page.path === '/catering/';
+const isAbout = page.path === '/about/';
+const hubServices = ['/catering/full-service/','/catering/corporate/','/catering/wedding/','/catering/bbq/','/catering/private-events/','/catering/on-site-chef/','/catering/holiday/'].map((path) => findPage(path)!);
+const mediaByPath: Record<string, string[]> = {
+  '/catering/on-site-chef/': ['wedding-catering-table','chef'], '/catering/full-service/': ['wedding-catering-table','chef'], '/catering/corporate/': ['corporate-catering-buffet'], '/catering/wedding/': ['wedding-catering-table'], '/catering/private-events/': ['graduation'], '/catering/platters/': ['graduation'], '/catering/holiday/': ['easter','gasparilla','memorial-orders'], '/catering/bbq/': ['memorial-orders'], '/about/': ['market']
+};
+const pageMedia = images.filter((image) => mediaByPath[page.path]?.includes(image.id));
+const serviceDetails = serviceContent[page.path];
+const reviewTagByPath: Record<string, string> = {
+  '/catering/full-service/': 'full-service', '/catering/corporate/': 'corporate', '/catering/bbq/': 'bbq', '/catering/private-events/': 'private-events', '/catering/holiday/': 'holiday', '/catering/menu/': 'menu', '/catering/platters/': 'private-events', '/specialty-meats/': 'specialty-meats'
+};
+const pageReviews = reviewTagByPath[page.path] ? reviewsFor(reviewTagByPath[page.path], 3) : [];
+const pageFaqs = faqsFor(page.path);
+---
+<PageLayout page={page}>
+  {isQuote ? <section class="section cream"><div class="container"><QuoteForm /></div></section> : <>
+    <section class="section cream"><div class="container feature-grid"><div><p class="eyebrow">Plan your event</p><h2>{page.category === 'food' ? 'Roberts favorites for your table.' : 'Food and service shaped around your occasion.'}</h2><p>{page.intro}</p></div><ul class="feature-list">{page.highlights.map((highlight: string) => <li><span>{highlight}</span></li>)}</ul></div></section>
+    {isCateringHub && <section class="section"><div class="container"><div class="section-head"><div><p class="eyebrow">Catering options</p><h2>Start with your event.</h2></div><p>Explore the occasion or service that best matches your plans, then request a custom quote for your date and guest count.</p></div><div class="grid three">{hubServices.map((service, i) => <article class="card"><span class="number">0{i+1}</span><h3>{service.h1.replace(' in Tampa, FL','')}</h3><p>{service.intro}</p><a href={service.path}>View catering details →</a></article>)}</div></div></section>}
+    {serviceDetails && <section class="section"><div class="container"><div class="section-head"><div><p class="eyebrow">Menu and event ideas</p><h2>{serviceDetails.heading}</h2></div><p>{serviceDetails.intro}</p></div><div class="grid three">{serviceDetails.cards.map((card) => <article class="card idea-card"><h3>{card.title}</h3><p>{card.text}</p></article>)}</div></div></section>}
+    {pageMedia.length > 0 && <section class="section"><div class="container"><div class="section-head"><div><p class="eyebrow">Catering inspiration</p><h2>See Roberts food and menu ideas.</h2></div><p>Use these examples to start the conversation, then ask about the menu and presentation available for your event.</p></div><MediaGallery items={pageMedia} compact={pageMedia.length < 3} /></div></section>}
+    {isMenu && <section class="section"><div class="container"><div class="section-head"><div><p class="eyebrow">Popular selections</p><h2>Build a menu your guests will remember.</h2></div><p>Combine signature meats, seafood, sliders and prepared sides to fit your occasion and serving style.</p></div><div class="grid three">{menu.map((item) => <article class="card"><span class="number">{item.category}</span><h3>{item.title}</h3><p>{item.preparation}</p><small>Great for: {item.uses.join(', ')}</small></article>)}</div></div></section>}
+    {isOrderingMenu && <section class="section dark"><div class="container"><div class="section-head"><div><p class="eyebrow" style="color:var(--gold)">Sandwiches and smokehouse favorites</p><h2>Roberts menu and online ordering.</h2></div><p>Browse signature sandwiches, BBQ, seafood, sides and sweets. Prices and ordering availability can change on delivery platforms.</p></div><div class="listed-menu">{restaurantMenu.map((category) => <section class="menu-category"><h3>{category.title}</h3>{category.items.map((item) => <article><div><strong>{item.name}</strong>{item.popular && <span>Popular</span>}</div><b>{item.price}</b><p>{item.description}</p></article>)}</section>)}</div><div class="actions"><a class="button light" href="https://www.ubereats.com/store/roberts-meats-and-catering/Y8Vt-6VDTyiPa8pJ8ZdRWQ" target="_blank" rel="noopener noreferrer">Order with Uber Eats ↗</a><a class="button light" href="https://postmates.com/store/roberts-meats-and-catering/Y8Vt-6VDTyiPa8pJ8ZdRWQ" target="_blank" rel="noopener noreferrer">Order with Postmates ↗</a></div></div></section>}
+    {isReviews && <section class="section dark"><div class="container"><div class="section-head"><div><p class="eyebrow" style="color:var(--gold)">4.3 from 185 Google reviews</p><h2>Food Tampa customers remember.</h2></div><p>Customers frequently mention Roberts BBQ, filet sandwiches, grouper, ribs, pork, smoked salmon and friendly service.</p></div><div class="grid three">{reviews.map((review) => <ReviewCard review={review} />)}</div></div></section>}
+    {pageReviews.length > 0 && !isReviews && <section class="section dark"><div class="container"><div class="section-head"><div><p class="eyebrow" style="color:var(--gold)">Customer favorites</p><h2>What customers say about Roberts.</h2></div><p>Real Google reviews matched to the foods and occasions discussed on this page.</p></div><div class="grid three">{pageReviews.map((review) => <ReviewCard review={review} />)}</div></div></section>}
+    {isGallery && <section class="section"><div class="container"><div class="section-head"><div><p class="eyebrow">Roberts food gallery</p><h2>Seasonal menus, platters and signature foods.</h2></div><p>Explore ideas for your event. Some images feature previous seasonal menus, so contact Roberts for today’s options and pricing.</p></div><MediaGallery items={images.filter((image) => image.status === 'historical-promotion')} /></div></section>}
+    {isContact && <><section class="section"><div class="container"><div class="section-head"><div><p class="eyebrow">Directions, social and ordering</p><h2>Connect with Roberts.</h2></div><p>Call or text for catering questions, use the quote form for event details, or find Roberts on your preferred social and ordering platform.</p></div><ListingCards /></div></section><section class="section cream"><div class="container"><ContactForm /></div></section></>}
+    {isAbout && <section class="section"><div class="container feature-grid"><div><p class="eyebrow">Who we are</p><h2>Roberts Meats & Catering in Tampa.</h2><p>Roberts Meats & Catering is a Tampa caterer with South Tampa roots dating to 1974. The business plans custom food experiences for corporate events, weddings, BBQs, holidays and private celebrations. Its food identity brings together a butcher-shop tradition, smokehouse cooking and familiar event hospitality. Signature selections include smoked beef tenderloin, house-smoked salmon, ribs, brisket, pulled pork, sandwiches, seafood, party platters and prepared sides.</p><p>Menus are shaped around the event rather than presented as a one-size-fits-all package. The date, Tampa-area venue, guest count, preferred foods and service expectations are reviewed before current availability and pricing are confirmed. Customers can also explore Roberts restaurant favorites, including its filet sandwich, pork tenderloin, grouper, burgers and Cuban sandwich. Roberts operates from <strong>{site.address}</strong> and can be reached by call or text at <a href={`tel:${site.phoneHref}`}>{site.phoneDisplay}</a> for catering inquiries, ordering questions and menu planning.</p></div><div class="nap-card"><h3>Contact Roberts</h3><p><strong>{site.name}</strong><br />{site.address}<br /><a href={`tel:${site.phoneHref}`}>{site.phoneDisplay}</a></p><a class="button secondary" href={site.directionsUrl} target="_blank" rel="noopener noreferrer">Get Directions</a></div></div></section>}
+    {page.category === 'core' && <section class="section dark"><div class="container"><div class="section-head"><div><p class="eyebrow" style="color:var(--gold)">Planning your event</p><h2>What Roberts needs to prepare your quote.</h2></div><p>A few practical details help turn a broad menu idea into an accurate conversation about availability and service.</p></div><div class="grid three planning-grid"><article><span>01</span><h3>Event essentials</h3><p>Date, venue or city, event type and estimated guest count.</p></article><article><span>02</span><h3>Food preferences</h3><p>Favorite meats, sides, platters, dietary needs and any must-have dishes.</p></article><article><span>03</span><h3>Service expectations</h3><p>Pickup, delivery, chef service or full-service needs to confirm in writing.</p></article></div></div></section>}
+    {(isFaq || page.category === 'core') && <section class="section"><div class="container feature-grid"><div><p class="eyebrow">Catering FAQs</p><h2>Answers for planning your Tampa event.</h2><p>Get direct answers about menus, pricing factors, event logistics and quote requests.</p></div><div class="faq-list">{pageFaqs.map(([q,a]) => <article><h3>{q}</h3><p>{a}</p></article>)}</div></div></section>}
+    {page.category === 'core' && <section class="section cream" id="quote"><div class="container"><QuoteForm compact={true} context={`${page.h1} page`} /></div></section>}
+  </>}
+  <style>
+    .gallery-placeholder{min-height:340px;padding:1.5rem;display:flex;flex-direction:column;justify-content:flex-end;border-radius:24px;background:linear-gradient(145deg,var(--navy),#101a26);color:var(--cream);box-shadow:var(--shadow)}
+    .gallery-placeholder span{margin-bottom:auto;color:var(--gold);font-weight:900;letter-spacing:.15em}.gallery-placeholder p{color:#c8c0b6}
+    .faq-list article{padding:1.15rem 0;border-bottom:1px solid var(--line)}.faq-list h3{font:800 1rem/1.4 Inter,sans-serif;letter-spacing:0}.faq-list p{padding-top:.55rem;color:var(--muted)}
+    .listed-menu{columns:2;column-gap:1.25rem}.menu-category{break-inside:avoid;margin:0 0 1.25rem;padding:1.25rem;border:1px solid #4d453c;border-radius:18px;background:#211e1a}.menu-category h3{margin-bottom:1rem;color:var(--gold)}.menu-category article{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;padding:.75rem 0;border-top:1px solid #443c34}.menu-category article>div{display:flex;align-items:center;gap:.5rem}.menu-category article span{padding:.18rem .4rem;border-radius:999px;background:var(--red);font-size:.58rem;font-weight:900;text-transform:uppercase}.menu-category article p{grid-column:1/-1;margin:0;color:#c9bdaf;font-size:.84rem}.menu-category article b{color:var(--cream)}
+    .planning-grid article{padding:1.5rem;border:1px solid #4b4239;border-radius:20px;background:#211e1a}.planning-grid span{display:block;margin-bottom:1.5rem;color:var(--gold);font-size:.72rem;font-weight:900}.planning-grid p{margin:.7rem 0 0;color:#d6c9b9}
+    .idea-card{min-height:210px}.idea-card h3{margin-bottom:.8rem}.nap-card{padding:1.5rem;border:1px solid var(--line);border-radius:22px;background:var(--cream)}.nap-card h3{margin-bottom:1rem}.nap-card a:not(.button){color:var(--red-dark);font-weight:850}
+    @media(max-width:700px){.listed-menu{columns:1}}
+  </style>
+</PageLayout>

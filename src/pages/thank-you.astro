@@ -1,0 +1,11 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { findPage } from '../data/pages';
+export const prerender = false;
+if (Astro.cookies.get('quote_submitted')?.value !== 'yes') return Astro.redirect('/request-a-quote/', 302);
+Astro.cookies.delete('quote_submitted', { path: '/thank-you/' });
+const page = findPage('/thank-you/')!;
+---
+<PageLayout page={page}>
+  <section class="section"><div class="container"><div class="notice">Your inquiry was delivered to the configured Roberts contact. This is not a booking confirmation; Roberts will review your details and follow up.</div></div></section>
+</PageLayout>

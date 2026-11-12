@@ -1,0 +1,15 @@
+[
+  { "path": "/", "primary": "Tampa catering company", "intent": "broad local caterer discovery" },
+  { "path": "/catering/", "primary": "event catering Tampa", "intent": "event and service selection" },
+  { "path": "/catering/full-service/", "primary": "full-service catering Tampa", "intent": "coordinated event service" },
+  { "path": "/catering/corporate/", "primary": "corporate catering Tampa", "intent": "business and office catering" },
+  { "path": "/catering/wedding/", "primary": "wedding catering Tampa", "intent": "wedding and rehearsal dinner catering" },
+  { "path": "/catering/bbq/", "primary": "BBQ catering Tampa", "intent": "smoked-meat group catering" },
+  { "path": "/catering/private-events/", "primary": "private event catering Tampa", "intent": "personal celebration catering" },
+  { "path": "/catering/on-site-chef/", "primary": "on-site chef catering Tampa", "intent": "chef-attended preparation and finishing" },
+  { "path": "/catering/holiday/", "primary": "holiday catering Tampa", "intent": "seasonal and company holiday catering" },
+  { "path": "/catering/menu/", "primary": "catering menu Tampa", "intent": "menu and ordering research" },
+  { "path": "/catering/platters/", "primary": "catering platters Tampa", "intent": "shareable platter ordering" },
+  { "path": "/specialty-meats/", "primary": "smoked meats Tampa", "intent": "signature smoked protein research" },
+  { "path": "/reviews/", "primary": "Roberts Meats and Catering reviews", "intent": "branded customer feedback" }
+]

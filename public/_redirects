@@ -1,0 +1,29 @@
+# Cloudflare Pages _redirects file
+# Draft/conditional pages → canonical parent (301 permanent)
+/catering/birthday-parties/        /catering/private-events/           301
+/catering/backyard-bbq/            /catering/bbq/                      301
+/catering/family-gatherings/       /catering/private-events/           301
+/catering/open-house/              /catering/private-events/           301
+/catering/retirement-parties/      /catering/private-events/           301
+/catering/graduation/              /catering/private-events/           301
+/catering/delivery/                /catering/                          301
+/catering/holiday/thanksgiving/    /catering/holiday/                  301
+/catering/holiday/christmas/       /catering/holiday/                  301
+/catering/holiday/fourth-of-july/  /catering/holiday/                  301
+/catering/holiday/new-years/       /catering/holiday/                  301
+/catering/holiday/easter/          /catering/holiday/                  301
+/catering/holiday/memorial-day/    /catering/holiday/                  301
+/catering/holiday/gasparilla/      /catering/holiday/                  301
+/specialty-meats/smoked-tenderloin/ /specialty-meats/                  301
+/specialty-meats/smoked-salmon/    /specialty-meats/                   301
+/specialty-meats/smoked-brisket/   /specialty-meats/                   301
+/specialty-meats/pulled-pork/      /specialty-meats/                   301
+/fresh-cut-meats/                  /specialty-meats/                   301
+/grab-and-go/                      /catering/menu/                     301
+/mobile-smoker/                    /catering/bbq/                      301
+/macdill-fresh-market/             /about/                             301
+/food-truck/                       /contact/                           301
+/service-areas/                    /contact/                           301
+/testimonials/                     /reviews/                           301
+/privacy-policy/                   /accessibility/                     301
+/terms-and-conditions/             /accessibility/                     301

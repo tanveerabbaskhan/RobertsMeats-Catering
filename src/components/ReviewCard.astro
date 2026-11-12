@@ -1,0 +1,12 @@
+---
+import type { Review } from '../data/reviews';
+const { review } = Astro.props as { review: Review };
+---
+<article class="review-card"><div class="stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}</div><blockquote>“{review.excerpt}”</blockquote><p><strong>{review.reviewer}</strong><br /><small>Google review</small></p></article>
+<style>
+  .review-card { padding: 1.8rem; border: 1px solid #665849; border-radius: 22px; background: #211e1a; }
+  .stars { color: var(--gold); font-size: .92rem; letter-spacing: .12em; }
+  blockquote { margin: 1rem 0 1.5rem; font: 1.35rem/1.35 Georgia,serif; }
+  .review-card p { color: #f3e5d2; }
+  small { color: #bcae9d; }
+</style>

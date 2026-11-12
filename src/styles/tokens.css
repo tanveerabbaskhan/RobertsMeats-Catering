@@ -1,0 +1,13 @@
+:root {
+  --red: #981e2a;
+  --red-dark: #74131e;
+  --ink: #171512;
+  --cream: #f7e9d4;
+  --paper: #fffaf2;
+  --gold: #c9a66b;
+  --navy: #20344b;
+  --muted: #6b6258;
+  --line: #dfcfb8;
+  --max: 1180px;
+  --shadow: 0 20px 55px rgb(35 24 13 / 10%);
+}

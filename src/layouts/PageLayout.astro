@@ -1,0 +1,40 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { findPage } from '../data/pages';
+import { site } from '../data/site';
+import { faqsFor } from '../data/faqs';
+import { restaurantMenu } from '../data/restaurantMenu';
+import { Image } from 'astro:assets';
+import { images } from '../data/images';
+const { page } = Astro.props;
+const links = page.internalLinks.map((path: string) => findPage(path)).filter(Boolean).filter((linked: any) => linked.publicationStatus === 'approved');
+const breadcrumbItems = page.path.split('/').filter(Boolean).map((segment: string, index: number, all: string[]) => ({ '@type': 'ListItem', position: index + 2, name: index === all.length - 1 ? page.h1 : segment.replaceAll('-',' '), item: new URL(`/${all.slice(0,index+1).join('/')}/`, site.domain).toString() }));
+const pageUrl = new URL(page.path, site.domain).toString();
+const heroImage = page.path === '/' ? images.find((image) => image.id === 'tampa-catering-spread') : undefined;
+const pageFaqs = faqsFor(page.path);
+const menuSchema = page.path === '/catering/menu/' ? [{ '@context': 'https://schema.org', '@type': 'Menu', '@id': `${pageUrl}#menu`, name: 'Roberts Meats & Catering Menu', url: pageUrl, description: page.intro, hasMenuSection: restaurantMenu.map((category) => ({ '@type': 'MenuSection', name: category.title, hasMenuItem: category.items.map((item) => ({ '@type': 'MenuItem', name: item.name, description: item.description, offers: { '@type': 'Offer', priceCurrency: 'USD', price: item.price.match(/[\d.]+/)?.[0] } })) })) }] : [];
+const faqSchema = page.path === '/' || page.path === '/faq/' || page.category === 'core' ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: pageFaqs.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }] : [];
+const howToSchema = page.category === 'core' ? [{ '@context': 'https://schema.org', '@type': 'HowTo', name: `How to request ${page.h1.replace(' in Tampa, FL','')}`, step: [
+  { '@type': 'HowToStep', position: 1, name: 'Share event essentials', text: 'Provide the date, Tampa-area location, event type and estimated guest count.' },
+  { '@type': 'HowToStep', position: 2, name: 'Describe food preferences', text: 'List favorite meats, sides, platters, dietary needs and must-have dishes.' },
+  { '@type': 'HowToStep', position: 3, name: 'Confirm service expectations', text: 'Discuss pickup, delivery, chef service or full-service needs and review the written quote.' },
+] }] : [];
+const schema = [
+  { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: page.title, description: page.description, inLanguage: 'en-US', isPartOf: { '@id': `${site.domain}/#website` }, about: { '@id': `${site.domain}/#organization` } },
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: site.domain }, ...breadcrumbItems] },
+  ...(page.category === 'core' ? [{ '@context': 'https://schema.org', '@type': 'Service', '@id': `${pageUrl}#service`, name: page.h1, url: pageUrl, serviceType: page.h1.replace(' in Tampa, FL',''), provider: { '@id': `${site.domain}/#organization` }, areaServed: { '@type': 'City', name: 'Tampa, Florida' }, description: page.intro }] : []),
+  ...menuSchema,
+  ...faqSchema,
+  ...howToSchema,
+];
+---
+<BaseLayout title={page.title} description={page.description} path={page.path} noindex={!page.indexable} schema={schema}>
+  {page.path !== '/' && <Breadcrumbs path={page.path} label={page.h1} />}
+  <section class="page-hero">
+    <div class:list={['container', { 'hero-with-image': heroImage }]}><div class="hero-copy"><p class="eyebrow">{page.eyebrow}</p><h1>{page.h1}</h1><p class="lede">{page.intro}</p><div class="actions"><a class="button" href={page.path === '/request-a-quote/' ? '#quote-form' : page.path === '/' || page.category === 'core' ? '#quote' : '/request-a-quote/'}>{page.primaryCTA}</a><a class="button secondary" href={`tel:${site.phoneHref}`}>Call {site.phoneDisplay}</a></div><ul class="hero-proof" aria-label="Why choose Roberts"><li>South Tampa heritage since 1974</li><li>Custom menu planning</li><li>Call or text directly</li></ul></div>{heroImage && <figure class="hero-image"><Image src={heroImage.src} widths={[640, 900, 1200]} sizes="(max-width: 800px) calc(100vw - 2rem), 48vw" alt={heroImage.alt} loading="eager" fetchpriority="high" decoding="async" quality={82} /><figcaption>Custom Tampa catering menu inspiration</figcaption></figure>}</div>
+  </section>
+  <slot />
+  {page.path !== '/' && page.category !== 'core' && page.path !== '/request-a-quote/' && page.path !== '/thank-you/' && <section class="section"><div class="container cta-band"><p class="eyebrow" style="color:var(--cream)">Your event, thoughtfully planned</p><h2>Tell Roberts what you’re planning.</h2><p>Share your date, location, guest count and menu ideas. Current availability and pricing are confirmed in a custom quote.</p><div class="actions"><a class="button light" href="/request-a-quote/">Request a Catering Quote</a><a class="button light" href={`sms:${site.phoneHref}`}>Text {site.phoneDisplay}</a></div></div></section>}
+  {links.length > 0 && <section class="section cream"><div class="container"><p class="eyebrow">Keep exploring</p><h2>Related pages</h2><ul class="link-list">{links.map((link: any) => <li><a href={link.path}>{link.h1}</a></li>)}</ul></div></section>}
+</BaseLayout>

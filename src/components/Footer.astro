@@ -1,0 +1,23 @@
+---
+import { site } from '../data/site';
+---
+<footer>
+  <div class="container footer-grid">
+    <div class="footer-lead"><p class="eyebrow">From our kitchen to your table</p><h2>Let’s talk about your event.</h2><p>Roberts Meats & Catering is a Tampa caterer with South Tampa roots dating to 1974, creating custom menus for corporate events, weddings, BBQs, holidays and private celebrations.</p><a class="button light" href="/request-a-quote/">Request a Catering Quote</a></div>
+    <div><h3>Catering</h3><a href="/catering/">All services</a><a href="/catering/wedding/">Weddings</a><a href="/catering/corporate/">Corporate</a><a href="/catering/bbq/">BBQ</a><a href="/catering/on-site-chef/">On-Site Chef</a></div>
+    <div><h3>Explore</h3><a href="/catering/menu/">Catering menu</a><a href="/gallery/">Gallery</a><a href="/about/">Our story</a><a href="/reviews/">Reviews</a><a href="/faq/">FAQs</a></div>
+    <div><h3>Contact</h3><a href={`tel:${site.phoneHref}`}>Call {site.phoneDisplay}</a><a href={`sms:${site.phoneHref}`}>Text {site.phoneDisplay}</a><a href={site.facebookUrl} target="_blank" rel="noopener noreferrer">Facebook ↗</a><p>{site.address}</p><a href={site.directionsUrl} target="_blank" rel="noopener noreferrer">Get directions ↗</a><small>{site.addressCaveat}</small></div>
+  </div>
+  <div class="container legal"><span>© {new Date().getFullYear()} Roberts Meats & Catering</span><span><a href="/accessibility/">Accessibility</a> · Quote requests are not booking confirmations.</span></div>
+</footer>
+<style>
+  footer { padding: 5rem 0 1.5rem; background: var(--ink); color: var(--paper); }
+  .footer-grid { display: grid; grid-template-columns: 1.7fr repeat(3, 1fr); gap: 2.5rem; }
+  .footer-lead h2 { font-size: clamp(2.2rem, 4vw, 4.2rem); }
+  footer h3 { margin-bottom: 1rem; color: var(--gold); font: 800 .76rem/1.2 Inter,sans-serif; letter-spacing: .15em; text-transform: uppercase; }
+  footer div > a:not(.button) { display: block; margin: .48rem 0; color: #eee0cf; text-decoration: none; }
+  footer p, footer small { color: #c9bdaf; }
+  .legal { display: flex; justify-content: space-between; gap: 1rem; margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid #4b4239; color: #b8aa9c; font-size: .78rem; }
+  @media (max-width: 800px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-lead { grid-column: 1 / -1; } .legal { flex-direction: column; } }
+  @media (max-width: 480px) { .footer-grid { grid-template-columns: 1fr; } }
+</style>

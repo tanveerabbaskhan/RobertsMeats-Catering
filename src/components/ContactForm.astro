@@ -1,0 +1,53 @@
+---
+import { site } from '../data/site';
+---
+<form id="contact-form" method="post" action="/api/contact/" novalidate aria-labelledby="contact-form-title">
+  <div class="form-intro"><p class="eyebrow">Contact Roberts</p><h2 id="contact-form-title">Send a message</h2><p>Use this form for general questions. For an event price, use the detailed <a href="/request-a-quote/">catering quote form</a>.</p></div>
+  <div class="fields">
+    <label><span>Full name <i aria-hidden="true">*</i></span><input name="name" autocomplete="name" required minlength="2" /></label>
+    <label><span>Email address <i aria-hidden="true">*</i></span><input type="email" name="email" autocomplete="email" inputmode="email" required /></label>
+    <label><span>Phone number</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" /></label>
+    <label><span>Inquiry type <i aria-hidden="true">*</i></span><select name="inquiryType" required><option value="">Choose one</option><option>General question</option><option>Menu question</option><option>Ordering question</option><option>Existing catering inquiry</option><option>Other</option></select></label>
+    <label class="wide"><span>Message <i aria-hidden="true">*</i></span><textarea name="message" rows="6" required minlength="10" placeholder="How can Roberts help?"></textarea></label>
+    <label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <label class="consent wide"><input type="checkbox" name="consent" value="yes" required /><span>I agree that Roberts may use these details to respond to my inquiry. *</span></label>
+  </div>
+  <input type="hidden" name="formType" value="contact" />
+  <input type="hidden" name="startedAt" value="" />
+  <input type="hidden" name="sourcePage" value="Contact page" />
+  <div id="contact-status" role="status" aria-live="polite"></div>
+  <button class="button" type="submit">Send My Message</button>
+  <p class="fallback">Prefer to talk? <a href={`tel:${site.phoneHref}`}>Call {site.phoneDisplay}</a> or <a href={`sms:${site.phoneHref}`}>send a text</a>.</p>
+</form>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#contact-form');
+  const status = document.querySelector<HTMLElement>('#contact-status');
+  const started = form?.querySelector<HTMLInputElement>('[name="startedAt"]');
+  if (started) started.value = String(Date.now());
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (button) { button.disabled = true; button.textContent = 'Sending…'; }
+    if (status) status.textContent = '';
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'The message could not be sent.');
+      window.location.assign('/thank-you/');
+    } catch (error) {
+      if (status) status.textContent = `${error instanceof Error ? error.message : 'The message could not be sent.'} Please use the call or text link below.`;
+      if (button) { button.disabled = false; button.textContent = 'Send My Message'; }
+    }
+  });
+</script>
+<style>
+  form{padding:clamp(1.4rem,4vw,3rem);border:1px solid var(--line);border-radius:28px;background:white;box-shadow:var(--shadow)}
+  .form-intro{max-width:650px;margin-bottom:2rem}.form-intro h2{font-size:clamp(2rem,4vw,3.5rem)}.form-intro a,.fallback a{color:var(--red-dark);font-weight:850}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:1rem}label{display:grid;gap:.42rem;font-size:.84rem;font-weight:800}label i{color:var(--red);font-style:normal}
+  input,select,textarea{width:100%;min-height:50px;padding:.78rem .85rem;border:1px solid #9b8b77;border-radius:11px;background:#fffcf7;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px rgb(152 30 42 / 12%);outline:none}textarea{resize:vertical}.wide{grid-column:1/-1}
+  .consent{display:flex;align-items:flex-start;flex-direction:row;font-weight:600}.consent input{width:20px;min-height:20px;margin-top:.2rem}.honeypot{position:absolute;left:-9999px}
+  #contact-status{min-height:1.6rem;margin:1rem 0;color:var(--red-dark);font-weight:750}button:disabled{opacity:.65;cursor:wait}.fallback{margin-top:1rem;color:var(--muted);font-size:.84rem}
+  @media(max-width:650px){form{padding:1.2rem;border-radius:20px}.fields{grid-template-columns:1fr}.wide{grid-column:auto}.button{width:100%}}
+</style>

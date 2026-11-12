@@ -1,0 +1,100 @@
+import type { APIRoute } from 'astro';
+
+export const prerender = false;
+
+const quoteRequired = ['name','email','phone','eventType','eventDate','guestCount','venueCity','menuPreferences','consent'] as const;
+const contactRequired = ['name','email','inquiryType','message','consent'] as const;
+const clean = (value: FormDataEntryValue | null, max = 2000) => String(value ?? '').replace(/[<>\u0000-\u001F]/g, '').trim().slice(0, max);
+const escapeHtml = (value: string) => value.replace(/[&"']/g, (character) => ({ '&': '&amp;', '"': '&quot;', "'": '&#039;' })[character] ?? character);
+const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (character) => character.toUpperCase());
+
+const deliverWithResend = async (data: Record<string, string>, formType: 'quote' | 'contact') => {
+  const apiKey = import.meta.env.RESEND_API_KEY;
+  const from = import.meta.env.RESEND_FROM_EMAIL;
+  const to = import.meta.env.CONTACT_TO_EMAIL;
+  if (!apiKey || !from || !to) return null;
+
+  const omitted = new Set(['website','startedAt','consent','formType']);
+  const entries = Object.entries(data).filter(([key, value]) => !omitted.has(key) && value);
+  const title = formType === 'quote' ? 'New catering quote request' : 'New website contact inquiry';
+  const subjectDetail = formType === 'quote' ? `${data.eventType} — ${data.name}` : `${data.inquiryType} — ${data.name}`;
+  const text = [title, '', ...entries.map(([key, value]) => `${label(key)}: ${value}`), '', `Submitted: ${new Date().toISOString()}`].join('\n');
+  const rows = entries.map(([key, value]) => `<tr><th style="padding:8px 12px;text-align:left;vertical-align:top;background:#f6eee4;border-bottom:1px solid #dfd2c3">${escapeHtml(label(key))}</th><td style="padding:8px 12px;border-bottom:1px solid #dfd2c3;white-space:pre-wrap">${escapeHtml(value)}</td></tr>`).join('');
+  const html = `<div style="font-family:Arial,sans-serif;color:#211e1a;max-width:720px"><h1 style="color:#981e2a">${escapeHtml(title)}</h1><p>A visitor submitted the ${formType === 'quote' ? 'catering quote' : 'contact'} form on robertsmeatsandcatering.com.</p><table style="width:100%;border-collapse:collapse">${rows}</table><p style="font-size:12px;color:#6b6258">Submitted ${escapeHtml(new Date().toISOString())}</p></div>`;
+
+  return fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      'content-type': 'application/json',
+      'idempotency-key': `inquiry-${crypto.randomUUID()}`,
+    },
+    body: JSON.stringify({
+      from,
+      to: to.split(',').map((email: string) => email.trim()).filter(Boolean),
+      reply_to: data.email,
+      subject: `${title}: ${subjectDetail}`,
+      html,
+      text,
+      tags: [{ name: 'category', value: formType === 'quote' ? 'quote_request' : 'contact_inquiry' }],
+    }),
+  });
+};
+
+export const POST: APIRoute = async ({ request, cookies }) => {
+  const wantsJson = request.headers.get('accept')?.includes('application/json');
+  const fail = (message: string, status: number) => wantsJson
+    ? new Response(JSON.stringify({ ok: false, message }), { status, headers: { 'content-type': 'application/json' } })
+    : new Response(message, { status });
+
+  const allowed = (import.meta.env.ALLOWED_ORIGINS || 'https://robertsmeatsandcatering.com,https://www.robertsmeatsandcatering.com,http://localhost:4321')
+    .split(',').map((value: string) => value.trim());
+  const origin = request.headers.get('origin');
+  if (origin && !allowed.includes(origin)) return fail('This submission origin is not allowed.', 403);
+
+  const now = Date.now();
+  const form = await request.formData();
+
+  // Honeypot check
+  if (clean(form.get('website'))) return fail('The inquiry could not be sent.', 400);
+
+  // Time-based bot check
+  const startedAt = Number(form.get('startedAt'));
+  if (!startedAt || now - startedAt < 2500) return fail('Please review the form and try again.', 400);
+
+  const data = Object.fromEntries([...form.entries()].map(([key, value]) => [key, clean(value)]));
+  const formType = data.formType === 'contact' ? 'contact' : 'quote';
+  const required = formType === 'contact' ? contactRequired : quoteRequired;
+  if (required.some((field) => !data[field])) return fail('Please complete every required field.', 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return fail('Enter a valid email address.', 400);
+
+  if (formType === 'quote') {
+    const guests = Number(data.guestCount);
+    if (!Number.isInteger(guests) || guests < 1 || guests > 5000) return fail('Enter a valid guest count.', 400);
+  }
+
+  let response = await deliverWithResend(data, formType);
+  if (!response) {
+    const endpoint = import.meta.env.QUOTE_WEBHOOK_URL;
+    if (!endpoint) return fail('Online inquiry delivery is not configured yet.', 503);
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(import.meta.env.QUOTE_WEBHOOK_TOKEN ? { authorization: `Bearer ${import.meta.env.QUOTE_WEBHOOK_TOKEN}` } : {}) },
+      body: JSON.stringify({ ...data, formType, submittedAt: new Date().toISOString(), source: 'robertsmeatsandcatering.com' }),
+    });
+  }
+
+  if (!response.ok) return fail('The inquiry could not be delivered.', 502);
+
+  cookies.set('quote_submitted', 'yes', {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: new URL(request.url).protocol === 'https:',
+    path: '/thank-you/',
+    maxAge: 300,
+  });
+
+  return wantsJson
+    ? new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json' } })
+    : Response.redirect(new URL('/thank-you/', request.url), 303);
+};
