@@ -1,6 +1,9 @@
 export const site = {
   name: 'Roberts Meats & Catering',
   domain: 'https://robertsmeatsandcatering.com',
+  // Google Tag Manager container (added 2026-11-29). GA tracking runs
+  // through this container only if a GA4 tag is configured inside it.
+  gtmId: 'GTM-NVP57WT2',
   phoneDisplay: '(813) 832-3584',
   phoneHref: '+18138323584',
   heritage: 'Serving South Tampa Since 1974',
