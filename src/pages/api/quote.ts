@@ -8,10 +8,12 @@ const clean = (value: FormDataEntryValue | null, max = 2000) => String(value ?? 
 const escapeHtml = (value: string) => value.replace(/[&"']/g, (character) => ({ '&': '&amp;', '"': '&quot;', "'": '&#039;' })[character] ?? character);
 const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (character) => character.toUpperCase());
 
-const deliverWithResend = async (data: Record<string, string>, formType: 'quote' | 'contact') => {
-  const apiKey = import.meta.env.RESEND_API_KEY;
-  const from = import.meta.env.RESEND_FROM_EMAIL;
-  const to = import.meta.env.CONTACT_TO_EMAIL;
+type EnvReader = (name: string) => string | undefined;
+
+const deliverWithResend = async (data: Record<string, string>, formType: 'quote' | 'contact', getEnv: EnvReader) => {
+  const apiKey = getEnv('RESEND_API_KEY');
+  const from = getEnv('RESEND_FROM_EMAIL');
+  const to = getEnv('CONTACT_TO_EMAIL');
   if (!apiKey || !from || !to) return null;
 
   const omitted = new Set(['website','startedAt','consent','formType']);
@@ -41,13 +43,21 @@ const deliverWithResend = async (data: Record<string, string>, formType: 'quote'
   });
 };
 
-export const POST: APIRoute = async ({ request, cookies }) => {
+export const POST: APIRoute = async ({ request, cookies, locals }) => {
+  // Read settings from the Cloudflare runtime env first. import.meta.env
+  // values are inlined at build time by Astro/Vite, so relying on them
+  // alone means dashboard runtime variables silently do nothing (this
+  // caused a live 503 on 2026-12-02). The build-time value stays as a
+  // fallback for local development.
+  const runtimeEnv = (locals as { runtime?: { env?: Record<string, string | undefined> } } | undefined)?.runtime?.env ?? {};
+  const getEnv: EnvReader = (name) => runtimeEnv[name] ?? (import.meta.env as Record<string, string | undefined>)[name];
+
   const wantsJson = request.headers.get('accept')?.includes('application/json');
   const fail = (message: string, status: number) => wantsJson
     ? new Response(JSON.stringify({ ok: false, message }), { status, headers: { 'content-type': 'application/json' } })
     : new Response(message, { status });
 
-  const allowed = (import.meta.env.ALLOWED_ORIGINS || 'https://robertsmeatsandcatering.com,https://www.robertsmeatsandcatering.com,http://localhost:4321')
+  const allowed = (getEnv('ALLOWED_ORIGINS') || 'https://robertsmeatsandcatering.com,https://www.robertsmeatsandcatering.com,http://localhost:4321')
     .split(',').map((value: string) => value.trim());
   const origin = request.headers.get('origin');
   if (origin && !allowed.includes(origin)) return fail('This submission origin is not allowed.', 403);
@@ -78,17 +88,18 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   // Resend is configured. The submission succeeds if either path succeeds,
   // so a lead is never lost just because one service is down.
   const deliverWithWebhook = async () => {
-    const endpoint = import.meta.env.QUOTE_WEBHOOK_URL;
+    const endpoint = getEnv('QUOTE_WEBHOOK_URL');
     if (!endpoint) return null;
+    const webhookToken = getEnv('QUOTE_WEBHOOK_TOKEN');
     return fetch(endpoint, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(import.meta.env.QUOTE_WEBHOOK_TOKEN ? { authorization: `Bearer ${import.meta.env.QUOTE_WEBHOOK_TOKEN}` } : {}) },
+      headers: { 'content-type': 'application/json', ...(webhookToken ? { authorization: `Bearer ${webhookToken}` } : {}) },
       body: JSON.stringify({ ...data, formType, submittedAt: new Date().toISOString(), source: 'robertsmeatsandcatering.com' }),
     });
   };
 
   const [emailResult, webhookResult] = await Promise.allSettled([
-    deliverWithResend(data, formType),
+    deliverWithResend(data, formType, getEnv),
     deliverWithWebhook(),
   ]);
   const emailResponse = emailResult.status === 'fulfilled' ? emailResult.value : null;
