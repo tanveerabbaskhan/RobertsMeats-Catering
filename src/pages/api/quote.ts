@@ -16,7 +16,7 @@ const deliverWithResend = async (data: Record<string, string>, formType: 'quote'
   const to = getEnv('CONTACT_TO_EMAIL');
   if (!apiKey || !from || !to) return null;
 
-  const omitted = new Set(['website','startedAt','consent','formType']);
+  const omitted = new Set(['website','fax','startedAt','consent','formType']);
   const entries = Object.entries(data).filter(([key, value]) => !omitted.has(key) && value);
   const title = formType === 'quote' ? 'New catering quote request' : 'New website contact inquiry';
   const subjectDetail = formType === 'quote' ? `${data.eventType} — ${data.name}` : `${data.inquiryType} — ${data.name}`;
@@ -47,10 +47,19 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   // Read settings from the Cloudflare runtime env first. import.meta.env
   // values are inlined at build time by Astro/Vite, so relying on them
   // alone means dashboard runtime variables silently do nothing (this
-  // caused a live 503 on 2026-12-02). The build-time value stays as a
-  // fallback for local development.
+  // caused a live 503 on 2026-12-02). The build-time values stay as a
+  // fallback, read through STATIC property accesses so Vite inlines each
+  // one reliably (dynamic import.meta.env[name] access is not inlined).
   const runtimeEnv = (locals as { runtime?: { env?: Record<string, string | undefined> } } | undefined)?.runtime?.env ?? {};
-  const getEnv: EnvReader = (name) => runtimeEnv[name] ?? (import.meta.env as Record<string, string | undefined>)[name];
+  const buildEnv: Record<string, string | undefined> = {
+    RESEND_API_KEY: import.meta.env.RESEND_API_KEY,
+    RESEND_FROM_EMAIL: import.meta.env.RESEND_FROM_EMAIL,
+    CONTACT_TO_EMAIL: import.meta.env.CONTACT_TO_EMAIL,
+    ALLOWED_ORIGINS: import.meta.env.ALLOWED_ORIGINS,
+    QUOTE_WEBHOOK_URL: import.meta.env.QUOTE_WEBHOOK_URL,
+    QUOTE_WEBHOOK_TOKEN: import.meta.env.QUOTE_WEBHOOK_TOKEN,
+  };
+  const getEnv: EnvReader = (name) => runtimeEnv[name] ?? buildEnv[name];
 
   const wantsJson = request.headers.get('accept')?.includes('application/json');
   const fail = (message: string, status: number) => wantsJson
@@ -65,8 +74,10 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const now = Date.now();
   const form = await request.formData();
 
-  // Honeypot check
-  if (clean(form.get('website'))) return fail('The inquiry could not be sent.', 400);
+  // Honeypot check. The field is named "fax" (not "website") so browser
+  // autofill, which fills semantic website fields, cannot false-positive
+  // a real visitor; bots that fill every field still trip it.
+  if (clean(form.get('fax'))) return fail('The inquiry could not be sent.', 400);
 
   // Time-based bot check
   const startedAt = Number(form.get('startedAt'));

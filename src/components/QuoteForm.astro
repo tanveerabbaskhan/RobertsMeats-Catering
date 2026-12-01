@@ -14,7 +14,7 @@ const { compact = false, context = 'Website quote form' } = Astro.props as { com
     <label class="wide"><span class="label-text">Venue or city <i aria-hidden="true">*</i></span><input name="venueCity" autocomplete="address-level2" required minlength="2" placeholder="Tampa, venue name, or event address" /></label>
     <label class="wide"><span class="label-text">What food or service are you considering? <i aria-hidden="true">*</i></span><textarea name="menuPreferences" rows={compact ? 3 : 4} required placeholder="For example: smoked meats and sides for a 50-person company lunch"></textarea></label>
     {!compact && <><label>Service format<select name="serviceFormat"><option value="">Not sure yet</option><option>Food delivery / drop-off</option><option>On-site chef</option><option>Full-service inquiry</option><option>Pickup inquiry</option></select></label><label>Budget range<input name="budgetRange" placeholder="Optional" /></label><label class="wide">Dietary restrictions<textarea name="dietaryRestrictions" rows="3"></textarea></label><label class="wide">Additional notes<textarea name="notes" rows="4"></textarea></label></>}
-    <label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <label class="honeypot" aria-hidden="true">Fax<input name="fax" tabindex="-1" autocomplete="off" /></label>
     <label class="consent wide"><input type="checkbox" name="consent" value="yes" required /><span>I agree that Roberts may use these details to respond to this catering inquiry. *</span></label>
   </div>
   <input type="hidden" name="startedAt" value="" />
