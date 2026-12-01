@@ -73,18 +73,37 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     if (!Number.isInteger(guests) || guests < 1 || guests > 5000) return fail('Enter a valid guest count.', 400);
   }
 
-  let response = await deliverWithResend(data, formType);
-  if (!response) {
+  // No-loss delivery: always store the lead via the webhook (e.g. a Google
+  // Sheet) when one is configured, and always email it via Resend when
+  // Resend is configured. The submission succeeds if either path succeeds,
+  // so a lead is never lost just because one service is down.
+  const deliverWithWebhook = async () => {
     const endpoint = import.meta.env.QUOTE_WEBHOOK_URL;
-    if (!endpoint) return fail('Online inquiry delivery is not configured yet.', 503);
-    response = await fetch(endpoint, {
+    if (!endpoint) return null;
+    return fetch(endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(import.meta.env.QUOTE_WEBHOOK_TOKEN ? { authorization: `Bearer ${import.meta.env.QUOTE_WEBHOOK_TOKEN}` } : {}) },
       body: JSON.stringify({ ...data, formType, submittedAt: new Date().toISOString(), source: 'robertsmeatsandcatering.com' }),
     });
-  }
+  };
 
-  if (!response.ok) return fail('The inquiry could not be delivered.', 502);
+  const [emailResult, webhookResult] = await Promise.allSettled([
+    deliverWithResend(data, formType),
+    deliverWithWebhook(),
+  ]);
+  const emailResponse = emailResult.status === 'fulfilled' ? emailResult.value : null;
+  const webhookResponse = webhookResult.status === 'fulfilled' ? webhookResult.value : null;
+  const emailConfigured = emailResponse !== null || emailResult.status === 'rejected';
+  const webhookConfigured = webhookResponse !== null || webhookResult.status === 'rejected';
+
+  if (!emailConfigured && !webhookConfigured) return fail('Online inquiry delivery is not configured yet.', 503);
+
+  const emailOk = emailResponse?.ok === true;
+  const webhookOk = webhookResponse?.ok === true;
+  if (!emailOk) console.error('Lead email delivery failed', emailResult.status === 'rejected' ? 'network error' : `status ${emailResponse?.status ?? 'not configured'}`);
+  if (!webhookOk && webhookConfigured) console.error('Lead webhook storage failed', webhookResult.status === 'rejected' ? 'network error' : `status ${webhookResponse?.status ?? 'not configured'}`);
+
+  if (!emailOk && !webhookOk) return fail('The inquiry could not be delivered.', 502);
 
   cookies.set('quote_submitted', 'yes', {
     httpOnly: true,
