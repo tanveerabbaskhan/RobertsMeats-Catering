@@ -12,9 +12,13 @@ type EnvReader = (name: string) => string | undefined;
 
 const deliverWithResend = async (data: Record<string, string>, formType: 'quote' | 'contact', getEnv: EnvReader) => {
   const apiKey = getEnv('RESEND_API_KEY');
-  const from = getEnv('RESEND_FROM_EMAIL');
-  const to = getEnv('CONTACT_TO_EMAIL');
-  if (!apiKey || !from || !to) return null;
+  // Non-secret defaults live in code: dashboard plain variables have been
+  // cleared by deploys more than once, and lead delivery must not depend
+  // on them. Only the API key (a secret, which survives deploys) is
+  // required from the environment.
+  const from = getEnv('RESEND_FROM_EMAIL') || 'Roberts Meats & Catering <noreply@robertsmeatsandcatering.com>';
+  const to = getEnv('CONTACT_TO_EMAIL') || 'tanveer.abbas.2386@gmail.com';
+  if (!apiKey) return null;
 
   const omitted = new Set(['website','fax','startedAt','consent','formType']);
   const entries = Object.entries(data).filter(([key, value]) => !omitted.has(key) && value);
@@ -118,14 +122,18 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const emailConfigured = emailResponse !== null || emailResult.status === 'rejected';
   const webhookConfigured = webhookResponse !== null || webhookResult.status === 'rejected';
 
-  if (!emailConfigured && !webhookConfigured) return fail('Online inquiry delivery is not configured yet.', 503);
+  if (!emailConfigured && !webhookConfigured) {
+    const missing = ['RESEND_API_KEY', 'QUOTE_WEBHOOK_URL'].filter((name) => !getEnv(name));
+    return fail(`Online inquiry delivery is not configured yet (missing: ${missing.join(', ') || 'unknown'}).`, 503);
+  }
 
   const emailOk = emailResponse?.ok === true;
   const webhookOk = webhookResponse?.ok === true;
-  if (!emailOk) console.error('Lead email delivery failed', emailResult.status === 'rejected' ? 'network error' : `status ${emailResponse?.status ?? 'not configured'}`);
+  const emailDetail = emailResult.status === 'rejected' ? 'network error' : `status ${emailResponse?.status ?? 'not configured'}`;
+  if (!emailOk) console.error('Lead email delivery failed', emailDetail);
   if (!webhookOk && webhookConfigured) console.error('Lead webhook storage failed', webhookResult.status === 'rejected' ? 'network error' : `status ${webhookResponse?.status ?? 'not configured'}`);
 
-  if (!emailOk && !webhookOk) return fail('The inquiry could not be delivered.', 502);
+  if (!emailOk && !webhookOk) return fail(`The inquiry could not be delivered (email ${emailDetail}).`, 502);
 
   cookies.set('quote_submitted', 'yes', {
     httpOnly: true,
