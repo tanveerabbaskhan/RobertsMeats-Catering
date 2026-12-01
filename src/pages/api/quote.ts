@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { env as workerEnv } from 'cloudflare:workers';
 
 export const prerender = false;
 
@@ -47,14 +48,15 @@ const deliverWithResend = async (data: Record<string, string>, formType: 'quote'
   });
 };
 
-export const POST: APIRoute = async ({ request, cookies, locals }) => {
-  // Read settings from the Cloudflare runtime env first. import.meta.env
-  // values are inlined at build time by Astro/Vite, so relying on them
-  // alone means dashboard runtime variables silently do nothing (this
-  // caused a live 503 on 2026-12-02). The build-time values stay as a
+const handlePost: APIRoute = async ({ request, cookies }) => {
+  // Read settings from the Cloudflare runtime env first, via the
+  // cloudflare:workers env binding. NEVER use Astro.locals.runtime here:
+  // the adapter defines it as a getter that THROWS ("removed in Astro
+  // v6"), which crashed every submission with a 500 from 2026-12-02
+  // 00:57 to 03:28 PKT. Build-time import.meta.env values stay as a
   // fallback, read through STATIC property accesses so Vite inlines each
   // one reliably (dynamic import.meta.env[name] access is not inlined).
-  const runtimeEnv = (locals as { runtime?: { env?: Record<string, string | undefined> } } | undefined)?.runtime?.env ?? {};
+  const runtimeEnv = (workerEnv ?? {}) as Record<string, string | undefined>;
   const buildEnv: Record<string, string | undefined> = {
     RESEND_API_KEY: import.meta.env.RESEND_API_KEY,
     RESEND_FROM_EMAIL: import.meta.env.RESEND_FROM_EMAIL,
@@ -146,4 +148,21 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   return wantsJson
     ? new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json' } })
     : Response.redirect(new URL('/thank-you/', request.url), 303);
+};
+
+// Never let an unexpected throw become an HTML 500 page: the form reads
+// JSON, and an HTML error hides the cause behind a generic message (this
+// masked the locals.runtime crash for hours on 2026-12-02).
+export const POST: APIRoute = async (context) => {
+  try {
+    return await handlePost(context);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.slice(0, 160) : 'unknown error';
+    console.error('Lead form handler crashed', detail);
+    const wantsJson = context.request.headers.get('accept')?.includes('application/json');
+    const message = `The inquiry could not be sent (server error: ${detail}).`;
+    return wantsJson
+      ? new Response(JSON.stringify({ ok: false, message }), { status: 500, headers: { 'content-type': 'application/json' } })
+      : new Response(message, { status: 500 });
+  }
 };
